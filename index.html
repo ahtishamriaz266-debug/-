@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123c35"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>روزانہ محاسبہ</title>
+<style>
+:root{--bg:#f2f6f3;--card:#fff;--ink:#172b27;--muted:#6c7b75;--green:#176b50;--red:#b83c45;--line:#e0e9e3;--soft:#e8f2ec;--amber:#986315}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Nastaliq Urdu","Noto Sans Arabic",sans-serif}
+header{background:linear-gradient(135deg,#123c35,#207354);color:#fff;padding:22px 18px 20px;border-radius:0 0 23px 23px}
+h1{font-size:25px;margin:0 0 4px}header p{margin:0;color:#d7e9df;font-size:13px}
+nav{display:flex;gap:7px;max-width:760px;margin:14px auto 0;padding:0 12px}
+.tab{flex:1;border:1px solid var(--line);border-radius:11px;padding:10px 4px;background:#fff;color:var(--ink);font:inherit;font-weight:650}
+.tab.active{background:#176b50;color:white;border-color:#176b50}
+main{max-width:780px;margin:auto;padding:12px}.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:11px 0;box-shadow:0 2px 8px #173b2d08}
+h2{font-size:18px;color:#1c5c48;margin:0 0 11px}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:5px}
+input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:#fff;color:var(--ink)}
+.meta,.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{padding:11px 0;border-bottom:1px solid #edf1ee}.item:last-child{border:0}
+.itemtop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.name{font-size:14px;flex:1;line-height:1.5}.actions{display:flex;gap:5px;flex-shrink:0}
+.choice{border:1px solid var(--line);background:#f8faf8;color:#64736d;border-radius:9px;min-width:39px;padding:7px 8px;font-size:16px}
+.choice.yes{background:#e3f4e9;border-color:#9acdaf;color:#176b50}
+.choice.no{background:#fbe9e9;border-color:#e5aaaa;color:#b83c45}
+.choice.other{background:#fff4df;border-color:#e7c98f;color:#986315}
+.otherbox{display:none;margin-top:8px}.otherbox.show{display:block}
+.otherbox input{font-size:14px}.hint{font-size:11px;color:var(--muted);margin-top:4px}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--soft);border-radius:12px;padding:11px;text-align:center}.stat strong{display:block;color:#176b50;font-size:21px}.stat span{font-size:12px;color:var(--muted)}
+.bar{height:9px;background:#e8eee9;border-radius:99px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:#21845f;border-radius:99px}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+button.action{border:0;border-radius:11px;padding:13px 8px;font:inherit;font-weight:700;background:#176b50;color:#fff}
+button.light{background:#e5eee8;color:#205442}
+.muted{font-size:12px;color:var(--muted);line-height:1.6}
+.record{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.record button{border:0;background:#e7f0ea;color:#205442;padding:7px 10px;border-radius:8px;font:inherit}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:8px 0 22px}
+@media(max-width:390px){.choice{min-width:35px;padding:7px 6px}.name{font-size:13px}.tab{font-size:12px}}
+</style></head><body>
+<header><h1>روزانہ محاسبہ</h1><p>اپنے دن کا جائزہ — ٹک، کراس یا اپنی وضاحت</p></header>
+<nav><button class="tab active" data-tab="today">آج کا محاسبہ</button><button class="tab" data-tab="history">پچھلے دن</button><button class="tab" data-tab="reports">رپورٹس</button></nav>
+<main>
+<div class="panel active" id="today">
+<section class="card"><div class="meta"><div><label>تاریخ</label><input id="date" type="date"></div><div><label>دن نمبر</label><input id="dayno" type="number" min="1" value="39"></div></div></section>
+<div id="sections"></div>
+<section class="card"><h2>🕰️ روزمرہ معمول</h2><div class="fields">
+<div><label>اسکرین ٹائم</label><input id="screen" placeholder="مثلاً 1.5 گھنٹہ"></div>
+<div><label>سونے کا وقت</label><input id="sleep" type="time" value="20:30"></div>
+<div><label>جاگنے کا وقت</label><input id="wake" type="time" value="05:00"></div>
+</div></section>
+<section class="card"><h2>📊 آج کا خلاصہ</h2><div class="statgrid"><div class="stat"><strong id="done">0</strong><span>ٹک</span></div><div class="stat"><strong id="missed">0</strong><span>کراس</span></div><div class="stat"><strong id="othercount">0</strong><span>دیگر</span></div></div><div class="bar"><i id="progress" style="width:0%"></i></div><p class="muted" id="percent">ابھی کوئی انتخاب نہیں۔</p></section>
+<div class="btnrow"><button class="action" id="share">WhatsApp پر رپورٹ بھیجیں</button><button class="action light" id="save">آج کا ریکارڈ محفوظ کریں</button></div>
+<p class="muted">ہر کام کے سامنے ✓، ✕ یا دیگر منتخب کریں۔ دیگر میں اپنی وضاحت لکھیں، مثلاً: "نماز گھر میں ادا کی، جماعت نہیں ملی"۔ WhatsApp رپورٹ میں یہی وضاحت بھی شامل ہوگی۔</p>
+</div>
+<div class="panel" id="history"><section class="card"><h2>📅 پچھلے دنوں کا ریکارڈ</h2><p class="muted">کسی دن کی مکمل رپورٹ WhatsApp پر بھیجنے کے لیے منتخب کریں۔</p><div id="records"></div></section></div>
+<div class="panel" id="reports">
+<section class="card"><h2>📈 ہفتہ وار کارکردگی</h2><div class="meta"><div><label>ہفتے کی ابتدا</label><input id="weekstart" type="date"></div><div><label>ہفتے کا اختتام</label><input id="weekend" type="date"></div></div><div id="weekly" style="margin-top:12px"></div><button class="action" id="shareweek" style="width:100%;margin-top:10px">ہفتہ وار رپورٹ WhatsApp</button></section>
+<section class="card"><h2>🗓️ ماہانہ کارکردگی</h2><label>مہینہ منتخب کریں</label><input id="month" type="month"><div id="monthly" style="margin-top:12px"></div><button class="action" id="sharemonth" style="width:100%;margin-top:10px">ماہانہ رپورٹ WhatsApp</button></section>
+</div>
+<footer>ریکارڈ اسی موبائل کے براؤزر میں محفوظ رہتا ہے۔</footer>
+</main>
+<script>
+const groups=[
+{title:"🕌 نمازیں",items:["فجر باجماعت","ظہر باجماعت","عصر باجماعت","مغرب باجماعت","عشاء باجماعت","تکبیرِ اولیٰ (5/5)","صفِ اوّل (5)"]},
+{title:"🔵 قرآن کی تلاوت",items:["سورۂ یٰسین","سورۂ ملک","تلاوت آدھا سپارہ"]},
+{title:"🔴 صبح کے اذکار",items:["تیسرا کلمہ — 300","استغفار — 300","پہلا کلمہ — 300","درود شریف — 300"]},
+{title:"🌆 شام کے اذکار",items:["تیسرا کلمہ — 300","استغفار — 300","پہلا کلمہ — 300","درود شریف — 300"]},
+{title:"🟢 نوافل",items:["تہجد","اشراق","چاشت","اوابین"]},
+{title:"🟡 حفاظت",items:["نظر کی حفاظت","زبان کی حفاظت","کان کی حفاظت"]},
+{title:"🟠 دعائیں",items:["مغرب کی دعا","تہجد کی دعا"]}
+];
+const total=groups.reduce((n,g)=>n+g.items.length,0),$=id=>document.getElementById(id);
+let state={},records={};
+function today(){let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+$('date').value=today();
+function read(){try{records=JSON.parse(localStorage.getItem('muhasaba-records-v3')||'{}')}catch(e){records={}}}
+function persist(){localStorage.setItem('muhasaba-records-v3',JSON.stringify(records))}
+function meta(){return {dayno:$('dayno').value,screen:$('screen').value,sleep:$('sleep').value,wake:$('wake').value}}
+function currentKey(){return $('date').value}
+function saveAuto(){records[currentKey()]={state:JSON.parse(JSON.stringify(state)),meta:meta()};persist()}
+function load(){let r=records[currentKey()];state=r?JSON.parse(JSON.stringify(r.state||{})):{};let m=r?.meta||{};['dayno','screen','sleep','wake'].forEach(k=>$(k).value=m[k]??({dayno:'39',screen:'',sleep:'20:30',wake:'05:00'}[k]));render()}
+function build(){
+ groups.forEach((g,gi)=>{let sec=document.createElement('section');sec.className='card';let h=document.createElement('h2');h.textContent=g.title;sec.append(h);
+ g.items.forEach((n,ii)=>{let id=`${gi}-${ii}`,item=document.createElement('div');item.className='item';let top=document.createElement('div');top.className='itemtop';let name=document.createElement('div');name.className='name';name.textContent=n;let acts=document.createElement('div');acts.className='actions';
+ [['yes','✓'],['no','✕'],['other','دیگر']].forEach(([v,t])=>{let b=document.createElement('button');b.className='choice';b.textContent=t;b.dataset.id=id;b.dataset.v=v;b.onclick=()=>{state[id]=state[id]?.type===v?null:{type:v,note:state[id]?.note||''};saveAuto();render()};acts.append(b)});
+ top.append(name,acts);let other=document.createElement('div');other.className='otherbox';other.id='other-'+id;let inp=document.createElement('input');inp.placeholder='اپنی وضاحت لکھیں، مثلاً: جماعت نہیں ملی';inp.value='';inp.oninput=()=>{if(!state[id]||state[id].type!=='other')state[id]={type:'other',note:''};state[id].note=inp.value;saveAuto()};other.append(inp);let hint=document.createElement('div');hint.className='hint';hint.textContent='یہ وضاحت WhatsApp رپورٹ میں شامل ہوگی۔';other.append(hint);item.append(top,other);sec.append(item)});
+ $('sections').append(sec)});
+}
+function counts(s=state){let vals=Object.values(s).filter(Boolean);return {yes:vals.filter(x=>x.type==='yes').length,no:vals.filter(x=>x.type==='no').length,other:vals.filter(x=>x.type==='other').length}}
+function render(){document.querySelectorAll('.choice').forEach(b=>{let v=state[b.dataset.id]?.type;b.classList.toggle('yes',v==='yes'&&b.dataset.v==='yes');b.classList.toggle('no',v==='no'&&b.dataset.v==='no');b.classList.toggle('other',v==='other'&&b.dataset.v==='other')});
+ groups.forEach((g,gi)=>g.items.forEach((n,ii)=>{let id=`${gi}-${ii}`,box=$('other-'+id),inp=box?.querySelector('input'),is=state[id]?.type==='other';if(box){box.classList.toggle('show',is);if(inp&&inp.value!==(state[id]?.note||''))inp.value=state[id]?.note||''}}));
+ let c=counts();$('done').textContent=c.yes;$('missed').textContent=c.no;$('othercount').textContent=c.other;$('progress').style.width=(c.yes/total*100)+'%';$('percent').textContent=`${c.yes} ٹک، ${c.no} کراس، ${c.other} دیگر • کل ${total} اندراجات میں سے ${c.yes+c.no+c.other} منتخب`;}
+function report(date,r){let s=r.state||{},m=r.meta||{},c=counts(s),out=`*روزانہ محاسبہ*\nتاریخ: ${date}\nدن نمبر: ${m.dayno||'—'}\n\n`;
+ groups.forEach((g,gi)=>{out+=`*${g.title}*\n`;g.items.forEach((n,ii)=>{let v=s[`${gi}-${ii}`];let mark=!v?'⬜':v.type==='yes'?'✅':v.type==='no'?'❌':'📝';out+=`${mark} ${n}`;if(v?.type==='other'&&v.note?.trim())out+=` — ${v.note.trim()}`;out+='\n'});out+='\n'});
+ out+=`*روزمرہ معمول*\nاسکرین ٹائم: ${m.screen||'درج نہیں'}\nسونے کا وقت: ${m.sleep||'—'}\nجاگنے کا وقت: ${m.wake||'—'}\n\n*خلاصہ:* ✅ ${c.yes} | ❌ ${c.no} | 📝 ${c.other}`;return out}
+function share(t){location.href='https://wa.me/?text='+encodeURIComponent(t)}
+function drawHistory(){let el=$('records');el.innerHTML='';let ds=Object.keys(records).sort().reverse();if(!ds.length){el.textContent='ابھی کوئی محفوظ ریکارڈ نہیں۔';return}ds.forEach(d=>{let c=counts(records[d].state||{}),r=document.createElement('div');r.className='record';let t=document.createElement('div');t.innerHTML=`<b>${d}</b><div class="muted">✅ ${c.yes} • ❌ ${c.no} • 📝 ${c.other}</div>`;let b=document.createElement('button');b.textContent='WhatsApp رپورٹ';b.onclick=()=>share(report(d,records[d]));r.append(t,b);el.append(r)})}
+function range(start,end,label){let ds=Object.keys(records).filter(d=>d>=start&&d<=end).sort(),y=0,n=0,o=0;ds.forEach(d=>{let c=counts(records[d].state||{});y+=c.yes;n+=c.no;o+=c.other});let all=ds.length*total,p=all?Math.round(y/all*100):0;return {days:ds.length,y,n,o,p,text:`*${label}*\nمدت: ${start} تا ${end}\nریکارڈ شدہ دن: ${ds.length}\n✅ ٹک: ${y}\n❌ کراس: ${n}\n📝 دیگر: ${o}\nٹک کی شرح: ${p}%`}}
+function reports(){let a=$('weekstart').value,b=$('weekend').value;if(a&&b){let w=range(a,b,'ہفتہ وار محاسبہ');$('weekly').innerHTML=`ریکارڈ شدہ دن: <b>${w.days}</b> | ٹک: <b>${w.y}</b> | کراس: <b>${w.n}</b> | دیگر: <b>${w.o}</b>`}let m=$('month').value;if(m){let [y,mo]=m.split('-').map(Number),w=range(`${m}-01`,`${m}-${new Date(y,mo,0).getDate()}`,'ماہانہ محاسبہ');$('monthly').textContent=`ریکارڈ شدہ دن: ${w.days} | ٹک: ${w.y} | کراس: ${w.n} | دیگر: ${w.o} | ٹک کی شرح: ${w.p}%`}}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');if(b.dataset.tab==='history')drawHistory();if(b.dataset.tab==='reports')reports()});
+$('date').onchange=load;$('save').onclick=()=>{saveAuto();drawHistory();alert('آج کا ریکارڈ محفوظ ہو گیا۔')};$('share').onclick=()=>{saveAuto();share(report(currentKey(),records[currentKey()]))};
+['dayno','screen','sleep','wake'].forEach(k=>$(k).oninput=saveAuto);
+$('weekstart').value=today();let e=new Date();e.setDate(e.getDate()+6);$('weekend').value=`${e.getFullYear()}-${String(e.getMonth()+1).padStart(2,'0')}-${String(e.getDate()).padStart(2,'0')}`;$('month').value=today().slice(0,7);
+['weekstart','weekend','month'].forEach(k=>$(k).onchange=reports);
+$('shareweek').onclick=()=>{let a=$('weekstart').value,b=$('weekend').value;if(a&&b)share(range(a,b,'ہفتہ وار محاسبہ').text)};
+$('sharemonth').onclick=()=>{let m=$('month').value;if(m){let [y,mo]=m.split('-').map(Number);share(range(`${m}-01`,`${m}-${new Date(y,mo,0).getDate()}`,'ماہانہ محاسبہ').text)}};
+read();build();load();drawHistory();reports();
+</script><script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+  });
+}
+</script>
+</body></html>
