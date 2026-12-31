@@ -26,6 +26,7 @@ input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;paddin
 .choice.other{background:#fff4df;border-color:#e7c98f;color:#986315}
 .otherbox{display:none;margin-top:8px}.otherbox.show{display:block}
 .otherbox input{font-size:14px}.hint{font-size:11px;color:var(--muted);margin-top:4px}
+.grouphead{display:flex;align-items:center;justify-content:space-between;gap:8px}.grouphead h2{margin:0}.countpick{max-width:145px;width:auto;border:1px solid var(--line);border-radius:10px;padding:7px 8px;background:#f8faf8;color:var(--green);font:inherit;font-size:13px;font-weight:700}.customcount{width:90px!important;padding:6px!important;margin-top:6px!important}
 .statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stat{background:var(--soft);border-radius:12px;padding:11px;text-align:center}.stat strong{display:block;color:#176b50;font-size:21px}.stat span{font-size:12px;color:var(--muted)}
 .bar{height:9px;background:#e8eee9;border-radius:99px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:#21845f;border-radius:99px}
@@ -63,36 +64,59 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:8px 0 22px}
 <script>
 const groups=[
 {title:"🕌 نمازیں",items:["فجر باجماعت","ظہر باجماعت","عصر باجماعت","مغرب باجماعت","عشاء باجماعت","تکبیرِ اولیٰ (5/5)","صفِ اوّل (5)"]},
-{title:"🔵 قرآن کی تلاوت",items:["سورۂ یٰسین","سورۂ ملک","تلاوت آدھا سپارہ"]},
-{title:"🔴 صبح کے اذکار",items:["تیسرا کلمہ — 300","استغفار — 300","پہلا کلمہ — 300","درود شریف — 300"]},
-{title:"🌆 شام کے اذکار",items:["تیسرا کلمہ — 300","استغفار — 300","پہلا کلمہ — 300","درود شریف — 300"]},
+{title:"🔵 قرآن کی تلاوت",items:["سورۂ یٰسین","سورۂ ملک","سورۂ الواقعہ","تلاوتِ کلامِ پاک"]},
+{title:"🔴 صبح کے اذکار",items:["تیسرا کلمہ","استغفار","پہلا کلمہ","درود شریف"],countKey:"morningCount"},
+{title:"🌆 شام کے اذکار",items:["تیسرا کلمہ","استغفار","پہلا کلمہ","درود شریف"],countKey:"eveningCount"},
 {title:"🟢 نوافل",items:["تہجد","اشراق","چاشت","اوابین"]},
 {title:"🟡 حفاظت",items:["نظر کی حفاظت","زبان کی حفاظت","کان کی حفاظت"]},
 {title:"🟠 دعائیں",items:["مغرب کی دعا","تہجد کی دعا"]}
 ];
+const defaultSettings={morningCount:"300",eveningCount:"300",tilawatAmount:"آدھا سپارہ",tilawatCustom:""};
+let settings={...defaultSettings};
 const total=groups.reduce((n,g)=>n+g.items.length,0),$=id=>document.getElementById(id);
 let state={},records={};
 function today(){let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 $('date').value=today();
-function read(){try{records=JSON.parse(localStorage.getItem('muhasaba-records-v3')||'{}')}catch(e){records={}}}
+function read(){try{records=JSON.parse(localStorage.getItem('muhasaba-records-v3')||'{}')}catch(e){records={}}Object.values(records).forEach(r=>{if(r&&!r.settings&&r.state&&r.state['1-2']){r.state['1-3']=r.state['1-2'];delete r.state['1-2']}})}
 function persist(){localStorage.setItem('muhasaba-records-v3',JSON.stringify(records))}
 function meta(){return {dayno:$('dayno').value,screen:$('screen').value,sleep:$('sleep').value,wake:$('wake').value}}
 function currentKey(){return $('date').value}
-function saveAuto(){records[currentKey()]={state:JSON.parse(JSON.stringify(state)),meta:meta()};persist()}
-function load(){let r=records[currentKey()];state=r?JSON.parse(JSON.stringify(r.state||{})):{};let m=r?.meta||{};['dayno','screen','sleep','wake'].forEach(k=>$(k).value=m[k]??({dayno:'39',screen:'',sleep:'20:30',wake:'05:00'}[k]));render()}
+function saveAuto(){records[currentKey()]={state:JSON.parse(JSON.stringify(state)),meta:meta(),settings:{...settings}};persist()}
+function load(){let r=records[currentKey()];state=r?JSON.parse(JSON.stringify(r.state||{})):{};settings={...defaultSettings,...(r?.settings||{})};let m=r?.meta||{};['dayno','screen','sleep','wake'].forEach(k=>$(k).value=m[k]??({dayno:'39',screen:'',sleep:'20:30',wake:'05:00'}[k]));$('sections').innerHTML='';build();render()}
+function buildRefreshLabels(){groups.forEach((g,gi)=>{if(g.countKey)g.items.forEach((n,ii)=>{let el=document.querySelectorAll('#sections .card')[gi]?.querySelectorAll('.item .name')[ii];if(el)el.textContent=`${n} — ${settings[g.countKey]} مرتبہ`})})}
+function addCountPicker(sec,key){
+ const wrap=document.createElement('div');
+ const select=document.createElement('select');select.className='countpick';select.setAttribute('aria-label','اذکار کی تعداد منتخب کریں');
+ [['50','50 مرتبہ'],['100','100 مرتبہ'],['150','150 مرتبہ'],['200','200 مرتبہ'],['250','250 مرتبہ'],['300','300 مرتبہ'],['custom','اپنی تعداد']].forEach(([v,t])=>{let o=document.createElement('option');o.value=v;o.textContent='🔢 '+t;select.append(o)});
+ select.value=['50','100','150','200','250','300'].includes(settings[key])?settings[key]:'custom';
+ const custom=document.createElement('input');custom.type='number';custom.min='1';custom.max='100000';custom.placeholder='تعداد لکھیں';custom.className='customcount';custom.style.display=select.value==='custom'?'block':'none';custom.value=select.value==='custom'?settings[key]:'';
+ select.onchange=()=>{custom.style.display=select.value==='custom'?'block':'none';if(select.value!=='custom')settings[key]=select.value;else settings[key]=custom.value||'300';saveAuto();render()};
+ custom.oninput=()=>{settings[key]=custom.value||'0';saveAuto();render()};
+ wrap.append(select,custom);return wrap;
+}
+function addTilawatPicker(item){
+ const row=document.createElement('div');row.style.marginTop='8px';
+ const select=document.createElement('select');select.className='countpick';select.style.maxWidth='100%';select.setAttribute('aria-label','تلاوت کی مقدار منتخب کریں');
+ ['2 رکوع','3 رکوع','4 رکوع','آدھا سپارہ','ایک سپارہ','دو سپارے','اپنی مقدار'].forEach(t=>{let o=document.createElement('option');o.value=t;o.textContent=t;select.append(o)});
+ select.value=['2 رکوع','3 رکوع','4 رکوع','آدھا سپارہ','ایک سپارہ','دو سپارے'].includes(settings.tilawatAmount)?settings.tilawatAmount:'اپنی مقدار';
+ const custom=document.createElement('input');custom.placeholder='مثلاً 5 رکوع یا 3 صفحات';custom.className='customcount';custom.style.width='100%';custom.style.display=select.value==='اپنی مقدار'?'block':'none';custom.value=settings.tilawatCustom||'';
+ select.onchange=()=>{settings.tilawatAmount=select.value;custom.style.display=select.value==='اپنی مقدار'?'block':'none';saveAuto()};
+ custom.oninput=()=>{settings.tilawatCustom=custom.value;saveAuto()};
+ row.append(select,custom);item.append(row);
+}
 function build(){
- groups.forEach((g,gi)=>{let sec=document.createElement('section');sec.className='card';let h=document.createElement('h2');h.textContent=g.title;sec.append(h);
- g.items.forEach((n,ii)=>{let id=`${gi}-${ii}`,item=document.createElement('div');item.className='item';let top=document.createElement('div');top.className='itemtop';let name=document.createElement('div');name.className='name';name.textContent=n;let acts=document.createElement('div');acts.className='actions';
+ groups.forEach((g,gi)=>{let sec=document.createElement('section');sec.className='card';let head=document.createElement('div');head.className='grouphead';let h=document.createElement('h2');h.textContent=g.title;head.append(h);if(g.countKey)head.append(addCountPicker(head,g.countKey));sec.append(head);
+ g.items.forEach((n,ii)=>{let id=`${gi}-${ii}`,item=document.createElement('div');item.className='item';let top=document.createElement('div');top.className='itemtop';let name=document.createElement('div');name.className='name';name.textContent=g.countKey?`${n} — ${settings[g.countKey]} مرتبہ`:n;let acts=document.createElement('div');acts.className='actions';
  [['yes','✓'],['no','✕'],['other','دیگر']].forEach(([v,t])=>{let b=document.createElement('button');b.className='choice';b.textContent=t;b.dataset.id=id;b.dataset.v=v;b.onclick=()=>{state[id]=state[id]?.type===v?null:{type:v,note:state[id]?.note||''};saveAuto();render()};acts.append(b)});
- top.append(name,acts);let other=document.createElement('div');other.className='otherbox';other.id='other-'+id;let inp=document.createElement('input');inp.placeholder='اپنی وضاحت لکھیں، مثلاً: جماعت نہیں ملی';inp.value='';inp.oninput=()=>{if(!state[id]||state[id].type!=='other')state[id]={type:'other',note:''};state[id].note=inp.value;saveAuto()};other.append(inp);let hint=document.createElement('div');hint.className='hint';hint.textContent='یہ وضاحت WhatsApp رپورٹ میں شامل ہوگی۔';other.append(hint);item.append(top,other);sec.append(item)});
+ top.append(name,acts);let other=document.createElement('div');other.className='otherbox';other.id='other-'+id;let inp=document.createElement('input');inp.placeholder='اپنی وضاحت لکھیں، مثلاً: جماعت نہیں ملی';inp.value='';inp.oninput=()=>{if(!state[id]||state[id].type!=='other')state[id]={type:'other',note:''};state[id].note=inp.value;saveAuto()};other.append(inp);let hint=document.createElement('div');hint.className='hint';hint.textContent='یہ وضاحت WhatsApp رپورٹ میں شامل ہوگی۔';other.append(hint);item.append(top,other);if(gi===1&&ii===3)addTilawatPicker(item);sec.append(item)});
  $('sections').append(sec)});
 }
 function counts(s=state){let vals=Object.values(s).filter(Boolean);return {yes:vals.filter(x=>x.type==='yes').length,no:vals.filter(x=>x.type==='no').length,other:vals.filter(x=>x.type==='other').length}}
 function render(){document.querySelectorAll('.choice').forEach(b=>{let v=state[b.dataset.id]?.type;b.classList.toggle('yes',v==='yes'&&b.dataset.v==='yes');b.classList.toggle('no',v==='no'&&b.dataset.v==='no');b.classList.toggle('other',v==='other'&&b.dataset.v==='other')});
  groups.forEach((g,gi)=>g.items.forEach((n,ii)=>{let id=`${gi}-${ii}`,box=$('other-'+id),inp=box?.querySelector('input'),is=state[id]?.type==='other';if(box){box.classList.toggle('show',is);if(inp&&inp.value!==(state[id]?.note||''))inp.value=state[id]?.note||''}}));
- let c=counts();$('done').textContent=c.yes;$('missed').textContent=c.no;$('othercount').textContent=c.other;$('progress').style.width=(c.yes/total*100)+'%';$('percent').textContent=`${c.yes} ٹک، ${c.no} کراس، ${c.other} دیگر • کل ${total} اندراجات میں سے ${c.yes+c.no+c.other} منتخب`;}
+ buildRefreshLabels();let c=counts();$('done').textContent=c.yes;$('missed').textContent=c.no;$('othercount').textContent=c.other;$('progress').style.width=(c.yes/total*100)+'%';$('percent').textContent=`${c.yes} ٹک، ${c.no} کراس، ${c.other} دیگر • کل ${total} اندراجات میں سے ${c.yes+c.no+c.other} منتخب`;}
 function report(date,r){let s=r.state||{},m=r.meta||{},c=counts(s),out=`*روزانہ محاسبہ*\nتاریخ: ${date}\nدن نمبر: ${m.dayno||'—'}\n\n`;
- groups.forEach((g,gi)=>{out+=`*${g.title}*\n`;g.items.forEach((n,ii)=>{let v=s[`${gi}-${ii}`];let mark=!v?'⬜':v.type==='yes'?'✅':v.type==='no'?'❌':'📝';out+=`${mark} ${n}`;if(v?.type==='other'&&v.note?.trim())out+=` — ${v.note.trim()}`;out+='\n'});out+='\n'});
+ groups.forEach((g,gi)=>{out+=`*${g.title}*`;if(g.countKey)out+=` (${r.settings?.[g.countKey]||'300'} مرتبہ)`;out+='\n';g.items.forEach((n,ii)=>{let v=s[`${gi}-${ii}`];let label=g.countKey?`${n} — ${r.settings?.[g.countKey]||'300'} مرتبہ`:n;if(gi===1&&ii===3)label+=` [${r.settings?.tilawatAmount==='اپنی مقدار'?(r.settings?.tilawatCustom||'مقدار درج نہیں'):r.settings?.tilawatAmount||'آدھا سپارہ'}]`;let mark=!v?'⬜':v.type==='yes'?'✅':v.type==='no'?'❌':'📝';out+=`${mark} ${label}`;if(v?.type==='other'&&v.note?.trim())out+=` — ${v.note.trim()}`;out+='\n'});out+='\n'});
  out+=`*روزمرہ معمول*\nاسکرین ٹائم: ${m.screen||'درج نہیں'}\nسونے کا وقت: ${m.sleep||'—'}\nجاگنے کا وقت: ${m.wake||'—'}\n\n*خلاصہ:* ✅ ${c.yes} | ❌ ${c.no} | 📝 ${c.other}`;return out}
 function share(t){location.href='https://wa.me/?text='+encodeURIComponent(t)}
 function drawHistory(){let el=$('records');el.innerHTML='';let ds=Object.keys(records).sort().reverse();if(!ds.length){el.textContent='ابھی کوئی محفوظ ریکارڈ نہیں۔';return}ds.forEach(d=>{let c=counts(records[d].state||{}),r=document.createElement('div');r.className='record';let t=document.createElement('div');t.innerHTML=`<b>${d}</b><div class="muted">✅ ${c.yes} • ❌ ${c.no} • 📝 ${c.other}</div>`;let b=document.createElement('button');b.textContent='WhatsApp رپورٹ';b.onclick=()=>share(report(d,records[d]));r.append(t,b);el.append(r)})}
@@ -105,7 +129,7 @@ $('weekstart').value=today();let e=new Date();e.setDate(e.getDate()+6);$('weeken
 ['weekstart','weekend','month'].forEach(k=>$(k).onchange=reports);
 $('shareweek').onclick=()=>{let a=$('weekstart').value,b=$('weekend').value;if(a&&b)share(range(a,b,'ہفتہ وار محاسبہ').text)};
 $('sharemonth').onclick=()=>{let m=$('month').value;if(m){let [y,mo]=m.split('-').map(Number);share(range(`${m}-01`,`${m}-${new Date(y,mo,0).getDate()}`,'ماہانہ محاسبہ').text)}};
-read();build();load();drawHistory();reports();
+read();load();drawHistory();reports();
 </script><script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
